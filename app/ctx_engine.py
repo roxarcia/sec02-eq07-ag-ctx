@@ -21,8 +21,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 import httpx
-from google import genai
-from google.genai import types
+from openai import OpenAI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -233,9 +232,27 @@ def _load_profile_metadata(
     )
 
 
-def _call_gemini_intent(user_request: str, metadata: CatalogMetadata, api_key: str = "") -> dict[str, Any]:
-    """Extract search intent via official google-genai SDK using strict untrusted-data fencing."""
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+def _parse_llm_json(raw_text: str) -> dict[str, Any]:
+    """Parse a JSON object returned by an LLM, stripping optional markdown fences."""
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+    try:
+        parsed = json.loads(cleaned)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+        if not match:
+            raise
+        parsed = json.loads(match.group(0))
+    if not isinstance(parsed, dict):
+        raise ValueError("La respuesta JSON del modelo LLM no es un objeto válido.")
+    return parsed
+
+
+def _call_openrouter_intent(user_request: str, metadata: CatalogMetadata) -> dict[str, Any]:
+    """Extract search intent via OpenRouter (OpenAI SDK) using strict untrusted-data fencing."""
+    model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
 
     system_instruction = (
         "Eres un extractor estricto de palabras clave de búsqueda para un motor SQL de solo lectura. "
@@ -251,28 +268,23 @@ def _call_gemini_intent(user_request: str, metadata: CatalogMetadata, api_key: s
         f"<untrusted_search_query>\n{user_request}\n</untrusted_search_query>"
     )
 
-    api_key = os.getenv("GOOGLE_API_KEY", "").strip()
-    if api_key.startswith("AQ."):
-        client = genai.Client(vertexai=True, api_key=api_key)
-    else:
-        client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
+    client = OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
+    )
+    response = client.chat.completions.create(
         model=model,
-        contents=user_payload,
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            temperature=0.0,
-            response_mime_type="application/json",
-        ),
+        temperature=0.0,
+        messages=[
+            {"role": "system", "content": system_instruction},
+            {"role": "user", "content": user_payload},
+        ],
     )
 
-    text_out = (response.text or "").strip()
+    text_out = (response.choices[0].message.content or "").strip()
     if not text_out:
-        raise ValueError("La respuesta del modelo Gemini está vacía.")
-    parsed = json.loads(text_out)
-    if not isinstance(parsed, dict):
-        raise ValueError("La respuesta JSON del modelo Gemini no es un objeto válido.")
-    return parsed
+        raise ValueError("La respuesta del modelo OpenRouter está vacía.")
+    return _parse_llm_json(text_out)
 
 
 def _call_openai_intent(user_request: str, metadata: CatalogMetadata, api_key: str) -> dict[str, Any]:
@@ -434,7 +446,7 @@ def extract_intent(
             "y se aplicaron únicamente datos verificados de la base de datos."
         )
 
-    google_key = os.getenv("GOOGLE_API_KEY", "").strip()
+    openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     openai_key = os.getenv("OPENAI_API_KEY", "").strip()
     strict_llm = os.getenv("LLM_STRICT_MODE", "false").strip().lower() in {"1", "true", "yes"}
 
@@ -442,12 +454,12 @@ def extract_intent(
     llm_intent_type: Optional[IntentType] = None
     extraction_mode = "heuristic"
 
-    if google_key or openai_key:
-        provider = "gemini" if google_key else "openai"
+    if openrouter_key or openai_key:
+        provider = "openrouter" if openrouter_key else "openai"
         try:
             raw_result = (
-                _call_gemini_intent(request.user_request, metadata, google_key)
-                if google_key
+                _call_openrouter_intent(request.user_request, metadata)
+                if openrouter_key
                 else _call_openai_intent(request.user_request, metadata, openai_key)
             )
             raw_intent = str(raw_result.get("intent_type", "")).strip().lower()
@@ -458,8 +470,8 @@ def extract_intent(
                 llm_keywords = [str(k).strip() for k in raw_kws if str(k).strip()][:8]
             extraction_mode = f"llm:{provider}"
         except Exception as e:
-            if provider == "gemini":
-                print(f"ERROR GEMINI: {e}", flush=True)
+            if provider == "openrouter":
+                print(f"ERROR OPENROUTER: {e}", flush=True)
             if strict_llm:
                 raise LLMExtractionError(f"Error al consultar el proveedor LLM ({provider}): {e}") from e
             warnings.append(

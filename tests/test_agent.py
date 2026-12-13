@@ -35,7 +35,7 @@ def db_session_factory(test_db_engine):
 @pytest.fixture()
 def client(db_session_factory, monkeypatch: pytest.MonkeyPatch):
     """FastAPI TestClient wired to the isolated test DB with heuristic mode by default."""
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setenv("LLM_STRICT_MODE", "false")
 
@@ -329,11 +329,11 @@ def test_11_etl_loader_idempotency_and_defective_product_rules(test_db_engine, d
         assert "PRD0086" in defect_rule
 
 
-def test_12_llm_error_handling_and_graceful_fallback(client: TestClient, monkeypatch: pytest.MonkeyPatch):
-    """12. External LLM failure falls back cleanly by default, and returns LLM_ERROR when LLM_STRICT_MODE=true."""
-    monkeypatch.setenv("GOOGLE_API_KEY", "fake-test-key")
+def test_12_llm_error_handling_and_graceful_fallback(client: TestClient, monkeypatch: pytest.MonkeyPatch, capsys):
+    """12. External LLM failure logs ERROR OPENROUTER, falls back by default, and returns LLM_ERROR in strict mode."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake-openrouter-key")
 
-    with patch("app.ctx_engine._call_gemini_intent", side_effect=RuntimeError("Simulated Gemini timeout")):
+    with patch("app.ctx_engine._call_openrouter_intent", side_effect=RuntimeError("Simulated OpenRouter timeout")):
         # Default resilient mode -> falls back to deterministic heuristic
         monkeypatch.setenv("LLM_STRICT_MODE", "false")
         res_fallback = client.post(
@@ -348,6 +348,7 @@ def test_12_llm_error_handling_and_graceful_fallback(client: TestClient, monkeyp
         assert fb_body["status"] == "completed"
         assert any("respaldo" in w.lower() for w in fb_body["warnings"])
         assert fb_body["output"]["context_pack"]["promociones_vigentes"][0]["promo_id"] == "PROMO-003"
+        assert "ERROR OPENROUTER: Simulated OpenRouter timeout" in capsys.readouterr().out
 
         # Strict mode -> returns Contract v1.0 LLM_ERROR
         monkeypatch.setenv("LLM_STRICT_MODE", "true")
@@ -365,34 +366,44 @@ def test_12_llm_error_handling_and_graceful_fallback(client: TestClient, monkeyp
         assert st_body["error"]["retryable"] is True
 
 
-def test_13_google_genai_sdk_client_and_model(client: TestClient, monkeypatch: pytest.MonkeyPatch):
-    """13. Gemini extraction uses official google-genai Client with default model gemini-2.5-flash."""
-    monkeypatch.setenv("GOOGLE_API_KEY", "test-gemini-key")
-    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+def test_13_openrouter_client_and_model(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    """13. OpenRouter extraction uses OpenAI SDK with OpenRouter base_url and default model openrouter/free."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-key")
+    monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
+
+    class _FakeMessage:
+        content = '{"intent_type": "promocion", "keywords": ["Deportes", "ropa deportiva"]}'
+
+    class _FakeChoice:
+        message = _FakeMessage()
 
     class _FakeResponse:
-        text = '{"intent_type": "promocion", "keywords": ["Deportes", "ropa deportiva"]}'
+        choices = [_FakeChoice()]
 
     captured: dict = {}
 
-    class _FakeModels:
-        def generate_content(self, *, model, contents, config):
+    class _FakeCompletions:
+        def create(self, *, model, temperature, messages):
             captured["model"] = model
-            captured["contents"] = contents
-            captured["config"] = config
+            captured["temperature"] = temperature
+            captured["messages"] = messages
             return _FakeResponse()
 
-    class _FakeClient:
-        def __init__(self, *, api_key, vertexai=False):
-            captured["api_key"] = api_key
-            captured["vertexai"] = vertexai
-            self.models = _FakeModels()
+    class _FakeChat:
+        def __init__(self):
+            self.completions = _FakeCompletions()
 
-    with patch("app.ctx_engine.genai.Client", _FakeClient):
+    class _FakeOpenAI:
+        def __init__(self, *, base_url, api_key):
+            captured["base_url"] = base_url
+            captured["api_key"] = api_key
+            self.chat = _FakeChat()
+
+    with patch("app.ctx_engine.OpenAI", _FakeOpenAI):
         resp = client.post(
             "/invoke",
             json=_base_payload(
-                execution_id="EXE-GENAI-SDK",
+                execution_id="EXE-OPENROUTER-SDK",
                 user_request="Liquidación de ropa deportiva este fin de semana",
             ),
         )
@@ -400,23 +411,7 @@ def test_13_google_genai_sdk_client_and_model(client: TestClient, monkeypatch: p
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "completed"
-    assert captured["api_key"] == "test-gemini-key"
-    assert captured["vertexai"] is False
-    assert captured["model"] == "gemini-2.5-flash"
+    assert captured["base_url"] == "https://openrouter.ai/api/v1"
+    assert captured["api_key"] == "sk-or-test-key"
+    assert captured["model"] == "openrouter/free"
     assert body["output"]["context_pack"]["promociones_vigentes"][0]["promo_id"] == "PROMO-003"
-
-    # Vertex AI Express API key starting with "AQ."
-    captured.clear()
-    monkeypatch.setenv("GOOGLE_API_KEY", "AQ.Ab8RN6TestVertexKey")
-    with patch("app.ctx_engine.genai.Client", _FakeClient):
-        resp_vertex = client.post(
-            "/invoke",
-            json=_base_payload(
-                execution_id="EXE-GENAI-VERTEX",
-                user_request="Liquidación de ropa deportiva este fin de semana",
-            ),
-        )
-    assert resp_vertex.status_code == 200
-    assert captured["api_key"] == "AQ.Ab8RN6TestVertexKey"
-    assert captured["vertexai"] is True
-    assert captured["model"] == "gemini-2.5-flash"
