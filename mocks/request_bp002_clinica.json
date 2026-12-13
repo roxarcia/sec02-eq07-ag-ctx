@@ -1,0 +1,11 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "EXE-0012",
+  "step": 1,
+  "iteration": 1,
+  "agent_id": "AG-CTX",
+  "business_profile_id": "BP-002",
+  "user_request": "Quiero promocionar nuestra jornada de consulta cardiológica preventiva en Instagram.",
+  "input": {},
+  "sent_at": "2026-12-12T19:45:00-04:00"
+}

@@ -1,0 +1,95 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "EXE-0007",
+  "agent_id": "AG-CTX",
+  "status": "completed",
+  "output": {
+    "context_pack": {
+      "empresa": {
+        "name": "RetailVenture C.A.",
+        "industry": "Retail Multidepartamental",
+        "value_proposition": "Variedad, calidad y precios competitivos para toda la familia",
+        "market": "Venezuela"
+      },
+      "objetivos_estrategicos": [
+        "Recuperar tasa de conversión digital del 11% hacia el 18% (desde máximo histórico de 22%)",
+        "Impulsar tráfico a tiendas físicas durante fines de semana"
+      ],
+      "items_foco": [
+        {
+          "item_id": "PRD0217",
+          "name": "Deportes_Prod_0217",
+          "category": "Deportes",
+          "list_price": 104.54,
+          "currency": "USD",
+          "available": true
+        },
+        {
+          "item_id": "PRD0221",
+          "name": "Deportes_Prod_0221",
+          "category": "Deportes",
+          "list_price": 78.20,
+          "currency": "USD",
+          "available": true
+        }
+      ],
+      "promociones_vigentes": [
+        {
+          "promo_id": "PROMO-003",
+          "title": "Liquidación Fin de Semana Deportivo",
+          "discount_pct": 20.0,
+          "valid_from": "2026-12-07",
+          "valid_to": "2026-12-27"
+        }
+      ],
+      "audiencia": [
+        {
+          "audience_id": "AUD-01",
+          "segment": "Frecuente",
+          "description": "Edades 18-65 años | Adultos con compras recurrentes interesados en deporte, tecnología y bienestar familiar",
+          "channels": ["redes_sociales", "tienda_fisica", "organico_web"]
+        }
+      ],
+      "tono_y_voz": {
+        "tone": "Cercano, enérgico y motivador",
+        "brand_hashtags": ["#RetailVenture", "#ActivaTuFinDeSemana", "#CalidadParaTuFamilia"],
+        "forbidden_words": ["gratis", "garantizado de por vida", "sin devoluciones"]
+      },
+      "restricciones": [
+        "No anunciar descuentos superiores al porcentaje registrado en las promociones vigentes",
+        "Todo precio debe expresarse en USD",
+        "Prohibido promocionar productos con mayor tasa histórica de devolución por defecto: PRD0086 (9.7% defectos), PRD0095 (9.6% defectos), PRD0072 (9.5% defectos), PRD0051 (9.3% defectos), PRD0042 (9.3% defectos)"
+      ],
+      "identidad_visual": {
+        "palette": ["#0A2540", "#FF6B00", "#FFFFFF"],
+        "style": "Fotografía luminosa en tienda o exteriores, dinámica, sin textos invasivos",
+        "logo_usage": "Esquina superior derecha con margen seguro"
+      },
+      "facts": [
+        {
+          "fact_id": "F-001",
+          "text": "Promoción vigente 'Liquidación Fin de Semana Deportivo': descuento del 20% válido del 2026-12-07 al 2026-12-27.",
+          "source": "promotions:PROMO-003",
+          "valid_until": "2026-12-27"
+        },
+        {
+          "fact_id": "F-002",
+          "text": "Ítem disponible 'Deportes_Prod_0217' (PRD0217) en categoría Deportes con precio de lista 104.54 USD.",
+          "source": "catalog_items:PRD0217",
+          "valid_until": "2026-12-12"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  "data_sources": [
+    { "source": "business_profiles", "ref": "BP-001" },
+    { "source": "promotions", "ref": "PROMO-003" },
+    { "source": "catalog_items", "ref": "PRD0217" },
+    { "source": "audiences", "ref": "AUD-01" }
+  ],
+  "warnings": [],
+  "error": null,
+  "started_at": "2026-12-12T19:30:01-04:00",
+  "finished_at": "2026-12-12T19:30:02-04:00"
+}

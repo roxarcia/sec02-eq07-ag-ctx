@@ -1,0 +1,16 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "EXE-0100",
+  "agent_id": "AG-CTX",
+  "status": "failed",
+  "output": {},
+  "data_sources": [],
+  "warnings": [],
+  "error": {
+    "code": "INVALID_INPUT",
+    "message": "Payload inválido según contrato v1.0: body.business_profile_id: Field required",
+    "retryable": false
+  },
+  "started_at": "2026-12-12T19:52:01-04:00",
+  "finished_at": "2026-12-12T19:52:01-04:00"
+}

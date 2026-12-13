@@ -1,0 +1,16 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "EXE-0099",
+  "agent_id": "AG-CTX",
+  "status": "failed",
+  "output": {},
+  "data_sources": [],
+  "warnings": [],
+  "error": {
+    "code": "DATA_NOT_FOUND",
+    "message": "El business_profile_id 'BP-999' no existe o está inactivo.",
+    "retryable": false
+  },
+  "started_at": "2026-12-12T19:50:01-04:00",
+  "finished_at": "2026-12-12T19:50:01-04:00"
+}

@@ -1,0 +1,11 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "EXE-0007",
+  "step": 1,
+  "iteration": 1,
+  "agent_id": "AG-CTX",
+  "business_profile_id": "BP-001",
+  "user_request": "Quiero una publicación para promocionar la liquidación de ropa deportiva este fin de semana.",
+  "input": {},
+  "sent_at": "2026-12-12T19:30:00-04:00"
+}

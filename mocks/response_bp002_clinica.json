@@ -1,0 +1,88 @@
+{
+  "contract_version": "1.0",
+  "execution_id": "EXE-0012",
+  "agent_id": "AG-CTX",
+  "status": "completed",
+  "output": {
+    "context_pack": {
+      "empresa": {
+        "name": "Clínica SaludTotal C.A.",
+        "industry": "Servicios de Salud y Diagnóstico Médico",
+        "value_proposition": "Atención médica preventiva y especializada con tecnología diagnóstica de precisión y trato humano",
+        "market": "Venezuela"
+      },
+      "objetivos_estrategicos": [
+        "Incrementar citas de medicina preventiva en un 25% mediante contenido educativo confiable",
+        "Posicionar las jornadas de despistaje cardiovascular y perfil tiroideo en Instagram"
+      ],
+      "items_foco": [
+        {
+          "item_id": "SRV-002",
+          "name": "Electrocardiograma y Evaluación Cardiovascular",
+          "category": "Cardiología",
+          "list_price": 45.0,
+          "currency": "USD",
+          "available": true
+        },
+        {
+          "item_id": "SRV-001",
+          "name": "Consulta Cardiológica Integral",
+          "category": "Cardiología",
+          "list_price": 65.0,
+          "currency": "USD",
+          "available": true
+        }
+      ],
+      "promociones_vigentes": [
+        {
+          "promo_id": "PROMO-MED-001",
+          "title": "Jornada de Salud Cardiovascular Preventiva",
+          "discount_pct": 15.0,
+          "valid_from": "2026-12-07",
+          "valid_to": "2026-12-27"
+        }
+      ],
+      "audiencia": [
+        {
+          "audience_id": "AUD-MED-01",
+          "segment": "Adultos Preventivos",
+          "description": "Adultos 30-55 años en zonas urbanas con interés en chequeos preventivos | Salud cardiovascular, control tiroideo y medicina preventiva confiable",
+          "channels": ["instagram", "whatsapp", "web"]
+        }
+      ],
+      "tono_y_voz": {
+        "tone": "Empático, profesional, claro y respaldado por evidencia médica",
+        "brand_hashtags": ["#ClinicaSaludTotal", "#SaludPreventiva", "#CuidamosTuCorazon"],
+        "forbidden_words": ["cura milagrosa", "resultado garantizado", "sin consulta médica"]
+      },
+      "restricciones": [
+        "No prometer curas milagrosas ni diagnósticos sin evaluación médica",
+        "Toda tarifa médica se expresa en USD y las jornadas requieren cita previa"
+      ],
+      "identidad_visual": {
+        "palette": ["#0B6E75", "#E6F4F5", "#FFFFFF"],
+        "style": "Fotografía clínica luminosa, limpia y humana, con estética serena y sin sobrecarga de texto",
+        "logo_usage": "Esquina inferior derecha sobre fondo limpio con margen seguro"
+      },
+      "facts": [
+        {
+          "fact_id": "F-001",
+          "text": "Promoción vigente 'Jornada de Salud Cardiovascular Preventiva': descuento del 15% válido del 2026-12-07 al 2026-12-27.",
+          "source": "promotions:PROMO-MED-001",
+          "valid_until": "2026-12-27"
+        }
+      ],
+      "gaps": []
+    }
+  },
+  "data_sources": [
+    { "source": "business_profiles", "ref": "BP-002" },
+    { "source": "promotions", "ref": "PROMO-MED-001" },
+    { "source": "catalog_items", "ref": "SRV-001" },
+    { "source": "catalog_items", "ref": "SRV-002" }
+  ],
+  "warnings": [],
+  "error": null,
+  "started_at": "2026-12-12T19:45:01-04:00",
+  "finished_at": "2026-12-12T19:45:02-04:00"
+}
