@@ -363,3 +363,42 @@ def test_12_llm_error_handling_and_graceful_fallback(client: TestClient, monkeyp
         assert st_body["status"] == "failed"
         assert st_body["error"]["code"] == "LLM_ERROR"
         assert st_body["error"]["retryable"] is True
+
+
+def test_13_google_genai_sdk_client_and_model(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    """13. Gemini extraction uses official google-genai Client with default model gemini-2.5-flash."""
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-gemini-key")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+
+    class _FakeResponse:
+        text = '{"intent_type": "promocion", "keywords": ["Deportes", "ropa deportiva"]}'
+
+    captured: dict = {}
+
+    class _FakeModels:
+        def generate_content(self, *, model, contents, config):
+            captured["model"] = model
+            captured["contents"] = contents
+            captured["config"] = config
+            return _FakeResponse()
+
+    class _FakeClient:
+        def __init__(self, *, api_key):
+            captured["api_key"] = api_key
+            self.models = _FakeModels()
+
+    with patch("app.ctx_engine.genai.Client", _FakeClient):
+        resp = client.post(
+            "/invoke",
+            json=_base_payload(
+                execution_id="EXE-GENAI-SDK",
+                user_request="Liquidación de ropa deportiva este fin de semana",
+            ),
+        )
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "completed"
+    assert captured["api_key"] == "test-gemini-key"
+    assert captured["model"] == "gemini-2.5-flash"
+    assert body["output"]["context_pack"]["promociones_vigentes"][0]["promo_id"] == "PROMO-003"

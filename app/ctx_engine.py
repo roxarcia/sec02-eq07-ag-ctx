@@ -21,6 +21,8 @@ from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 import httpx
+from google import genai
+from google.genai import types
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -231,11 +233,9 @@ def _load_profile_metadata(
     )
 
 
-def _call_gemini_intent(user_request: str, metadata: CatalogMetadata, api_key: str) -> dict[str, Any]:
-    """Extract search intent via Google Gemini REST API using strict untrusted-data fencing."""
-    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip() or "gemini-2.0-flash"
-    timeout_s = float(os.getenv("LLM_TIMEOUT_SECONDS", "12"))
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+def _call_gemini_intent(user_request: str, metadata: CatalogMetadata, api_key: str = "") -> dict[str, Any]:
+    """Extract search intent via official google-genai SDK using strict untrusted-data fencing."""
+    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
 
     system_instruction = (
         "Eres un extractor estricto de palabras clave de búsqueda para un motor SQL de solo lectura. "
@@ -251,21 +251,20 @@ def _call_gemini_intent(user_request: str, metadata: CatalogMetadata, api_key: s
         f"<untrusted_search_query>\n{user_request}\n</untrusted_search_query>"
     )
 
-    body = {
-        "system_instruction": {"parts": [{"text": system_instruction}]},
-        "contents": [{"role": "user", "parts": [{"text": user_payload}]}],
-        "generationConfig": {
-            "temperature": 0.0,
-            "responseMimeType": "application/json",
-        },
-    }
+    client = genai.Client(api_key=os.getenv("GOOGLE_API_KEY", "").strip() or api_key)
+    response = client.models.generate_content(
+        model=model,
+        contents=user_payload,
+        config=types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            temperature=0.0,
+            response_mime_type="application/json",
+        ),
+    )
 
-    with httpx.Client(timeout=timeout_s) as client:
-        response = client.post(url, params={"key": api_key}, json=body)
-        response.raise_for_status()
-        data = response.json()
-
-    text_out = data["candidates"][0]["content"]["parts"][0]["text"]
+    text_out = (response.text or "").strip()
+    if not text_out:
+        raise ValueError("La respuesta del modelo Gemini está vacía.")
     parsed = json.loads(text_out)
     if not isinstance(parsed, dict):
         raise ValueError("La respuesta JSON del modelo Gemini no es un objeto válido.")
