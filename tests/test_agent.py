@@ -383,8 +383,9 @@ def test_13_google_genai_sdk_client_and_model(client: TestClient, monkeypatch: p
             return _FakeResponse()
 
     class _FakeClient:
-        def __init__(self, *, api_key):
+        def __init__(self, *, api_key, vertexai=False):
             captured["api_key"] = api_key
+            captured["vertexai"] = vertexai
             self.models = _FakeModels()
 
     with patch("app.ctx_engine.genai.Client", _FakeClient):
@@ -400,5 +401,22 @@ def test_13_google_genai_sdk_client_and_model(client: TestClient, monkeypatch: p
     body = resp.json()
     assert body["status"] == "completed"
     assert captured["api_key"] == "test-gemini-key"
+    assert captured["vertexai"] is False
     assert captured["model"] == "gemini-2.5-flash"
     assert body["output"]["context_pack"]["promociones_vigentes"][0]["promo_id"] == "PROMO-003"
+
+    # Vertex AI Express API key starting with "AQ."
+    captured.clear()
+    monkeypatch.setenv("GOOGLE_API_KEY", "AQ.Ab8RN6TestVertexKey")
+    with patch("app.ctx_engine.genai.Client", _FakeClient):
+        resp_vertex = client.post(
+            "/invoke",
+            json=_base_payload(
+                execution_id="EXE-GENAI-VERTEX",
+                user_request="Liquidación de ropa deportiva este fin de semana",
+            ),
+        )
+    assert resp_vertex.status_code == 200
+    assert captured["api_key"] == "AQ.Ab8RN6TestVertexKey"
+    assert captured["vertexai"] is True
+    assert captured["model"] == "gemini-2.5-flash"

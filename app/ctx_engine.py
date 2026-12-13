@@ -251,7 +251,11 @@ def _call_gemini_intent(user_request: str, metadata: CatalogMetadata, api_key: s
         f"<untrusted_search_query>\n{user_request}\n</untrusted_search_query>"
     )
 
-    client = genai.Client(api_key=os.getenv("GOOGLE_API_KEY", "").strip() or api_key)
+    api_key = os.getenv("GOOGLE_API_KEY", "").strip()
+    if api_key.startswith("AQ."):
+        client = genai.Client(vertexai=True, api_key=api_key)
+    else:
+        client = genai.Client(api_key=api_key)
     response = client.models.generate_content(
         model=model,
         contents=user_payload,
@@ -453,9 +457,11 @@ def extract_intent(
             if isinstance(raw_kws, list):
                 llm_keywords = [str(k).strip() for k in raw_kws if str(k).strip()][:8]
             extraction_mode = f"llm:{provider}"
-        except Exception as exc:
+        except Exception as e:
+            if provider == "gemini":
+                print(f"ERROR GEMINI: {e}", flush=True)
             if strict_llm:
-                raise LLMExtractionError(f"Error al consultar el proveedor LLM ({provider}): {exc}") from exc
+                raise LLMExtractionError(f"Error al consultar el proveedor LLM ({provider}): {e}") from e
             warnings.append(
                 f"Proveedor LLM ({provider}) no disponible; se utilizó extracción heurística determinista de respaldo."
             )
